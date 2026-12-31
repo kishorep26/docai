@@ -15,8 +15,8 @@ Upload a document or pick a sample and see the extracted fields, the checks and 
 > (Vercel) mode. A Groq-backed demo is live on Vercel (link above). The Groq provider has run
 > live on part of the eval set (4 of 18 documents, see [Evals](#evals)); the Claude provider has
 > only been tested against a mocked HTTP transport, so there are no Claude numbers yet.
-> [Search](#search) is built, tested and measured on a generated corpus; the hosted demo does
-> not have it yet.
+> [Search](#search) is built, tested and measured on a generated corpus; the hosted demo runs
+> its word search (no embedding provider on the free tier).
 
 This repository started as a 2021 Flask tool for resizing Aadhaar/PAN card photos. That code is
 archived in [`legacy/`](legacy/NOTE.md); its resize/compress features were ported into the new
@@ -403,8 +403,8 @@ vector index is also built differently each time, which moves its numbers by mor
   ran at 30 documents per second with the local model on CPU and 126
   without one.
 - The `openai_compat` embedding provider has only run against a mocked HTTP transport.
-- The hosted demo does not have search yet. It needs the `0005` migration on its database
-  and a deploy, and it will run word search only (no embedding provider on the free tier).
+- The hosted demo runs word search only (no embedding provider on the free tier), so the
+  hybrid numbers above come from local runs, not from the demo.
 
 ## Evals
 
