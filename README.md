@@ -6,9 +6,12 @@ checks what it read (totals add up, dates are valid, ID checksums pass, required
 present), scores confidence from observable signals, and routes anything doubtful to a human
 review queue. Results are delivered by polling or by signed webhooks.
 
+**Live demo:** <https://docai-web-eight.vercel.app> (free Vercel deployment, Groq as the LLM).
+Upload a document or pick a sample and see the extracted fields, the checks and the confidence.
+
 > **Status:** the full pipeline, API, worker, review queue, webhooks and web playground run and
 > are covered by tests using a deterministic offline provider, including the serverless
-> (Vercel) mode. A Groq-backed demo has been deployed on Vercel. The Groq provider has run
+> (Vercel) mode. A Groq-backed demo is live on Vercel (link above). The Groq provider has run
 > live on part of the eval set (4 of 18 documents, see [Evals](#evals)); the Claude provider has
 > only been tested against a mocked HTTP transport, so there are no Claude numbers yet.
 
@@ -261,9 +264,9 @@ cd web && npm run lint && npm run typecheck && npm run build
 
 Integration tests need a Postgres database (they run Alembic migrations, then truncate tables
 between tests); without `DOCAI_TEST_DATABASE_URL` they are skipped and only unit tests run.
-CI (`.github/workflows/ci.yml`) is set up to run all of the above against a Postgres service
-container, plus `alembic check`, the offline eval, `pip-audit`, `npm audit` and Docker
-builds. **It has not run yet** (the branch has not been pushed), so treat it as untested.
+CI (`.github/workflows/ci.yml`) runs all of the above on every push against a Postgres
+service container, plus `alembic check`, the offline eval, `pip-audit`, `npm audit` and the
+Docker builds.
 
 Upload limits: the API rejects bodies over `DOCAI_MAX_UPLOAD_MB` while streaming (before the
 multipart body is buffered or auth runs), caps PDFs at `DOCAI_MAX_PDF_PAGES`, rejects images
@@ -308,7 +311,8 @@ See [docs/deploy.md](docs/deploy.md). Two shapes:
 - **Long-running service:** API and `docai worker` from one Docker image on Fly.io, Railway
   or Render (or `docker compose up` locally).
 
-A Groq-backed demo of the Vercel shape is deployed (two projects, Neon, private Blob store).
+A Groq-backed demo of the Vercel shape is live at <https://docai-web-eight.vercel.app> (two
+projects, Neon, private Blob store).
 
 ## Security notes
 
