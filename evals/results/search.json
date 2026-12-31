@@ -1,0 +1,1076 @@
+{
+  "generated_at": "2026-12-31T09:35:09+00:00",
+  "corpus": {
+    "seed": 11,
+    "documents": 3000,
+    "queries": 376,
+    "chunks_in_index_all_tenants": 20414
+  },
+  "metric": "nDCG@10 per query category; 'mean' is the mean over categories",
+  "systems": {
+    "postgres default (AND + ts_rank)": {
+      "ndcg_macro": 0.4907,
+      "categories": {
+        "known_item": {
+          "ndcg": 0.9833,
+          "mrr": 0.9833,
+          "recall": 0.9833,
+          "precision": 1.0,
+          "answered": 0.9833,
+          "returned": 0.9833,
+          "queries": 60
+        },
+        "all": {
+          "ndcg": 0.507,
+          "mrr": 0.5066,
+          "recall": 0.508,
+          "precision": 0.9803,
+          "answered": 0.508,
+          "returned": 2.5638,
+          "queries": 376
+        },
+        "entity": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.99,
+          "answered": 1.0,
+          "returned": 9.62,
+          "queries": 50
+        },
+        "structured": {
+          "ndcg": 0.4519,
+          "mrr": 0.45,
+          "recall": 0.4571,
+          "precision": 0.9119,
+          "answered": 0.4571,
+          "returned": 1.7571,
+          "queries": 70
+        },
+        "item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.985,
+          "answered": 1.0,
+          "returned": 6.02,
+          "queries": 50
+        },
+        "question": {
+          "ndcg": 0.0,
+          "mrr": 0.0,
+          "recall": 0.0,
+          "precision": 1.0,
+          "answered": 0.0,
+          "returned": 0.0,
+          "queries": 50
+        },
+        "typo": {
+          "ndcg": 0.0,
+          "mrr": 0.0,
+          "recall": 0.0,
+          "precision": 1.0,
+          "answered": 0.0,
+          "returned": 0.0,
+          "queries": 40
+        },
+        "concept": {
+          "ndcg": 0.0,
+          "mrr": 0.0,
+          "recall": 0.0,
+          "precision": 1.0,
+          "answered": 0.0,
+          "returned": 0.0,
+          "queries": 56
+        }
+      },
+      "latency_ms": {
+        "p50": 0.42,
+        "p95": 0.95
+      }
+    },
+    "lexical": {
+      "ndcg_macro": 0.6793,
+      "categories": {
+        "known_item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.7157,
+          "answered": 1.0,
+          "returned": 3.8,
+          "queries": 60
+        },
+        "all": {
+          "ndcg": 0.6888,
+          "mrr": 0.705,
+          "recall": 0.7015,
+          "precision": 0.544,
+          "answered": 0.9202,
+          "returned": 8.2128,
+          "queries": 376
+        },
+        "entity": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.952,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "structured": {
+          "ndcg": 0.6239,
+          "mrr": 0.6215,
+          "recall": 0.6887,
+          "precision": 0.31,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 70
+        },
+        "item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.59,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "question": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.546,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "typo": {
+          "ndcg": 0.1272,
+          "mrr": 0.277,
+          "recall": 0.1339,
+          "precision": 0.1325,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 40
+        },
+        "concept": {
+          "ndcg": 0.004,
+          "mrr": 0.0089,
+          "recall": 0.0036,
+          "precision": 0.5393,
+          "answered": 0.4643,
+          "returned": 4.6429,
+          "queries": 56
+        }
+      },
+      "latency_ms": {
+        "p50": 8.78,
+        "p95": 20.55
+      }
+    },
+    "+ spelling correction": {
+      "ndcg_macro": 0.7958,
+      "categories": {
+        "known_item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.7157,
+          "answered": 1.0,
+          "returned": 3.8,
+          "queries": 60
+        },
+        "all": {
+          "ndcg": 0.7755,
+          "mrr": 0.7779,
+          "recall": 0.7875,
+          "precision": 0.6233,
+          "answered": 0.9229,
+          "returned": 8.2394,
+          "queries": 376
+        },
+        "entity": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.952,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "structured": {
+          "ndcg": 0.6239,
+          "mrr": 0.6215,
+          "recall": 0.6887,
+          "precision": 0.31,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 70
+        },
+        "item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.59,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "question": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.546,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "typo": {
+          "ndcg": 0.9427,
+          "mrr": 0.9625,
+          "recall": 0.9425,
+          "precision": 0.9025,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 40
+        },
+        "concept": {
+          "ndcg": 0.004,
+          "mrr": 0.0089,
+          "recall": 0.0036,
+          "precision": 0.5214,
+          "answered": 0.4821,
+          "returned": 4.8214,
+          "queries": 56
+        }
+      },
+      "latency_ms": {
+        "p50": 9.02,
+        "p95": 21.62
+      }
+    },
+    "+ query reading": {
+      "ndcg_macro": 0.8496,
+      "categories": {
+        "known_item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.8657,
+          "answered": 1.0,
+          "returned": 2.3,
+          "queries": 60
+        },
+        "all": {
+          "ndcg": 0.8455,
+          "mrr": 0.8477,
+          "recall": 0.8455,
+          "precision": 0.7155,
+          "answered": 0.9202,
+          "returned": 7.6915,
+          "queries": 376
+        },
+        "entity": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.952,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "structured": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.6625,
+          "answered": 1.0,
+          "returned": 8.4857,
+          "queries": 70
+        },
+        "item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.59,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "question": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.546,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "typo": {
+          "ndcg": 0.9475,
+          "mrr": 0.9688,
+          "recall": 0.9481,
+          "precision": 0.9075,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 40
+        },
+        "concept": {
+          "ndcg": 0.0,
+          "mrr": 0.0,
+          "recall": 0.0,
+          "precision": 0.5357,
+          "answered": 0.4643,
+          "returned": 4.6429,
+          "queries": 56
+        }
+      },
+      "latency_ms": {
+        "p50": 4.3,
+        "p95": 13.41
+      }
+    },
+    "hash vectors": {
+      "ndcg_macro": 0.5339,
+      "categories": {
+        "known_item": {
+          "ndcg": 0.5065,
+          "mrr": 0.4545,
+          "recall": 0.6667,
+          "precision": 0.0667,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 60
+        },
+        "all": {
+          "ndcg": 0.5232,
+          "mrr": 0.585,
+          "recall": 0.5683,
+          "precision": 0.3019,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 376
+        },
+        "entity": {
+          "ndcg": 0.6948,
+          "mrr": 0.8415,
+          "recall": 0.6753,
+          "precision": 0.662,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "structured": {
+          "ndcg": 0.3668,
+          "mrr": 0.4268,
+          "recall": 0.4801,
+          "precision": 0.1771,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 70
+        },
+        "item": {
+          "ndcg": 0.9584,
+          "mrr": 0.9767,
+          "recall": 0.973,
+          "precision": 0.57,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "question": {
+          "ndcg": 0.932,
+          "mrr": 0.98,
+          "recall": 0.945,
+          "precision": 0.51,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "typo": {
+          "ndcg": 0.2634,
+          "mrr": 0.5174,
+          "recall": 0.2381,
+          "precision": 0.2275,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 40
+        },
+        "concept": {
+          "ndcg": 0.0154,
+          "mrr": 0.0395,
+          "recall": 0.0161,
+          "precision": 0.0161,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 56
+        }
+      },
+      "latency_ms": {
+        "p50": 8.63,
+        "p95": 8.85
+      }
+    },
+    "hybrid with hash vectors": {
+      "ndcg_macro": 0.843,
+      "categories": {
+        "known_item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.1,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 60
+        },
+        "all": {
+          "ndcg": 0.8403,
+          "mrr": 0.8513,
+          "recall": 0.8382,
+          "precision": 0.4878,
+          "answered": 1.0,
+          "returned": 9.9814,
+          "queries": 376
+        },
+        "entity": {
+          "ndcg": 0.9802,
+          "mrr": 1.0,
+          "recall": 0.9718,
+          "precision": 0.924,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "structured": {
+          "ndcg": 0.9983,
+          "mrr": 1.0,
+          "recall": 0.9986,
+          "precision": 0.5618,
+          "answered": 1.0,
+          "returned": 9.9,
+          "queries": 70
+        },
+        "item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.59,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "question": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.546,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "typo": {
+          "ndcg": 0.9109,
+          "mrr": 0.9577,
+          "recall": 0.9019,
+          "precision": 0.8625,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 40
+        },
+        "concept": {
+          "ndcg": 0.0115,
+          "mrr": 0.032,
+          "recall": 0.0107,
+          "precision": 0.0107,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 56
+        }
+      },
+      "latency_ms": {
+        "p50": 10.16,
+        "p95": 20.51
+      }
+    },
+    "dense vectors": {
+      "ndcg_macro": 0.5152,
+      "categories": {
+        "known_item": {
+          "ndcg": 0.0048,
+          "mrr": 0.0017,
+          "recall": 0.0167,
+          "precision": 0.0017,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 60
+        },
+        "all": {
+          "ndcg": 0.4939,
+          "mrr": 0.5801,
+          "recall": 0.5141,
+          "precision": 0.3665,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 376
+        },
+        "entity": {
+          "ndcg": 0.8841,
+          "mrr": 0.9867,
+          "recall": 0.8596,
+          "precision": 0.82,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "structured": {
+          "ndcg": 0.3717,
+          "mrr": 0.4448,
+          "recall": 0.4725,
+          "precision": 0.2271,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 70
+        },
+        "item": {
+          "ndcg": 0.759,
+          "mrr": 0.9172,
+          "recall": 0.7714,
+          "precision": 0.454,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "question": {
+          "ndcg": 0.7874,
+          "mrr": 0.9108,
+          "recall": 0.8191,
+          "precision": 0.436,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "typo": {
+          "ndcg": 0.4308,
+          "mrr": 0.5851,
+          "recall": 0.4076,
+          "precision": 0.3975,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 40
+        },
+        "concept": {
+          "ndcg": 0.3684,
+          "mrr": 0.406,
+          "recall": 0.3643,
+          "precision": 0.3643,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 56
+        }
+      },
+      "latency_ms": {
+        "p50": 13.51,
+        "p95": 14.33
+      }
+    },
+    "hybrid, plain rank fusion": {
+      "ndcg_macro": 0.8544,
+      "categories": {
+        "known_item": {
+          "ndcg": 0.9147,
+          "mrr": 0.8946,
+          "recall": 0.9833,
+          "precision": 0.0983,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 60
+        },
+        "all": {
+          "ndcg": 0.8512,
+          "mrr": 0.8739,
+          "recall": 0.8671,
+          "precision": 0.521,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 376
+        },
+        "entity": {
+          "ndcg": 0.9708,
+          "mrr": 1.0,
+          "recall": 0.9613,
+          "precision": 0.916,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "structured": {
+          "ndcg": 0.9948,
+          "mrr": 1.0,
+          "recall": 0.9943,
+          "precision": 0.5557,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 70
+        },
+        "item": {
+          "ndcg": 0.9248,
+          "mrr": 0.969,
+          "recall": 0.9518,
+          "precision": 0.554,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "question": {
+          "ndcg": 0.959,
+          "mrr": 1.0,
+          "recall": 0.9823,
+          "precision": 0.53,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "typo": {
+          "ndcg": 0.9596,
+          "mrr": 1.0,
+          "recall": 0.9517,
+          "precision": 0.9125,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 40
+        },
+        "concept": {
+          "ndcg": 0.2573,
+          "mrr": 0.2937,
+          "recall": 0.2607,
+          "precision": 0.2607,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 56
+        }
+      },
+      "latency_ms": {
+        "p50": 15.03,
+        "p95": 25.88
+      }
+    },
+    "hybrid, no query reading": {
+      "ndcg_macro": 0.834,
+      "categories": {
+        "known_item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.1,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 60
+        },
+        "all": {
+          "ndcg": 0.8155,
+          "mrr": 0.824,
+          "recall": 0.8266,
+          "precision": 0.487,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 376
+        },
+        "entity": {
+          "ndcg": 0.997,
+          "mrr": 1.0,
+          "recall": 0.996,
+          "precision": 0.948,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "structured": {
+          "ndcg": 0.6352,
+          "mrr": 0.634,
+          "recall": 0.6973,
+          "precision": 0.3186,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 70
+        },
+        "item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.59,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "question": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.546,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "typo": {
+          "ndcg": 0.9509,
+          "mrr": 0.975,
+          "recall": 0.945,
+          "precision": 0.905,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 40
+        },
+        "concept": {
+          "ndcg": 0.2548,
+          "mrr": 0.2937,
+          "recall": 0.2571,
+          "precision": 0.2571,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 56
+        }
+      },
+      "latency_ms": {
+        "p50": 21.17,
+        "p95": 34.64
+      }
+    },
+    "hybrid (full system)": {
+      "ndcg_macro": 0.8918,
+      "categories": {
+        "known_item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.1,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 60
+        },
+        "all": {
+          "ndcg": 0.8877,
+          "mrr": 0.8948,
+          "recall": 0.888,
+          "precision": 0.5367,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 376
+        },
+        "entity": {
+          "ndcg": 0.9987,
+          "mrr": 1.0,
+          "recall": 0.998,
+          "precision": 0.95,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "structured": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.56,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 70
+        },
+        "item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.59,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "question": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.546,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "typo": {
+          "ndcg": 0.9863,
+          "mrr": 1.0,
+          "recall": 0.9844,
+          "precision": 0.9425,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 40
+        },
+        "concept": {
+          "ndcg": 0.2573,
+          "mrr": 0.2937,
+          "recall": 0.2607,
+          "precision": 0.2607,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 56
+        }
+      },
+      "latency_ms": {
+        "p50": 14.85,
+        "p95": 27.79
+      }
+    },
+    "hybrid, through the vector index": {
+      "ndcg_macro": 0.8882,
+      "categories": {
+        "known_item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.1,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 60
+        },
+        "all": {
+          "ndcg": 0.884,
+          "mrr": 0.8914,
+          "recall": 0.884,
+          "precision": 0.533,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 376
+        },
+        "entity": {
+          "ndcg": 0.9975,
+          "mrr": 1.0,
+          "recall": 0.996,
+          "precision": 0.948,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "structured": {
+          "ndcg": 0.9973,
+          "mrr": 1.0,
+          "recall": 0.9959,
+          "precision": 0.5571,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 70
+        },
+        "item": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.59,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "question": {
+          "ndcg": 1.0,
+          "mrr": 1.0,
+          "recall": 1.0,
+          "precision": 0.546,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 50
+        },
+        "typo": {
+          "ndcg": 0.9847,
+          "mrr": 1.0,
+          "recall": 0.9819,
+          "precision": 0.94,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 40
+        },
+        "concept": {
+          "ndcg": 0.2377,
+          "mrr": 0.2709,
+          "recall": 0.2429,
+          "precision": 0.2429,
+          "answered": 1.0,
+          "returned": 10.0,
+          "queries": 56
+        }
+      },
+      "latency_ms": {
+        "p50": 17.04,
+        "p95": 44.46
+      }
+    }
+  },
+  "environment": {
+    "postgres": "18.7 (Homebrew)",
+    "pgvector": "1.0.0",
+    "machine": "arm64 Darwin",
+    "python": "3.12.0"
+  },
+  "indexing": {
+    "hash vectors": {
+      "documents": 18300,
+      "seconds": 145.5,
+      "documents_per_second": 125.7
+    },
+    "dense vectors (BAAI/bge-small-en-v1.5)": {
+      "documents": 18300,
+      "seconds": 602.4,
+      "documents_per_second": 30.4
+    }
+  },
+  "plan_cache": {
+    "queries": 376,
+    "asked_for": 100,
+    "force_custom_plan": {
+      "p50_ms": 7.53,
+      "p95_ms": 8.23
+    },
+    "auto": {
+      "p50_ms": 7.5,
+      "p95_ms": 7.58
+    },
+    "force_generic_plan": {
+      "p50_ms": 34.75,
+      "p95_ms": 36.08
+    }
+  },
+  "similarity_floor": {
+    "0.5": {
+      "ndcg_macro": 0.8918,
+      "precision": 0.5372,
+      "returned": 9.9894
+    },
+    "0.6": {
+      "ndcg_macro": 0.883,
+      "precision": 0.5631,
+      "returned": 9.5399
+    },
+    "0.65": {
+      "ndcg_macro": 0.8719,
+      "precision": 0.6135,
+      "returned": 8.8191
+    },
+    "0.7": {
+      "ndcg_macro": 0.8557,
+      "precision": 0.6813,
+      "returned": 8.008
+    }
+  },
+  "vector_index": {
+    "main_tenant": {
+      "queries": 376,
+      "asked_for": 100,
+      "tenant_chunks": 3354,
+      "tenant_share_of_index": 0.1643,
+      "exact scan of the tenant's rows (search, small tenant)": {
+        "plan": "Bitmap Index Scan (tenant index)",
+        "recall_vs_exact": 1.0,
+        "queries_returning_too_few": 0,
+        "p50_ms": 6.16,
+        "p95_ms": 6.21
+      },
+      "planner's choice": {
+        "plan": "Bitmap Index Scan (tenant index)",
+        "recall_vs_exact": 1.0,
+        "queries_returning_too_few": 0,
+        "p50_ms": 6.17,
+        "p95_ms": 6.22
+      },
+      "planner's choice, cached generic plan": {
+        "plan": "Bitmap Index Scan (tenant index)",
+        "recall_vs_exact": 1.0,
+        "queries_returning_too_few": 0,
+        "p50_ms": 6.16,
+        "p95_ms": 6.21
+      },
+      "vector index, one pass, ef_search 40 (pgvector's defaults before 1.0)": {
+        "plan": "Index Scan (hnsw index)",
+        "recall_vs_exact": 0.0713,
+        "queries_returning_too_few": 376,
+        "p50_ms": 0.53,
+        "p95_ms": 0.96
+      },
+      "vector index, one pass, ef_search 800": {
+        "plan": "Index Scan (hnsw index)",
+        "recall_vs_exact": 0.8255,
+        "queries_returning_too_few": 6,
+        "p50_ms": 3.38,
+        "p95_ms": 4.67
+      },
+      "vector index, iterative scan, ef_search 40": {
+        "plan": "Index Scan (hnsw index)",
+        "recall_vs_exact": 0.7382,
+        "queries_returning_too_few": 0,
+        "p50_ms": 2.91,
+        "p95_ms": 4.44
+      },
+      "vector index, iterative scan, ef_search 800 (search, large tenant)": {
+        "plan": "Index Scan (hnsw index)",
+        "recall_vs_exact": 0.8258,
+        "queries_returning_too_few": 0,
+        "p50_ms": 3.43,
+        "p95_ms": 4.89
+      }
+    },
+    "small_tenant": {
+      "queries": 376,
+      "asked_for": 100,
+      "tenant_chunks": 342,
+      "tenant_share_of_index": 0.0168,
+      "exact scan of the tenant's rows (search, small tenant)": {
+        "plan": "Bitmap Index Scan (tenant index)",
+        "recall_vs_exact": 1.0,
+        "queries_returning_too_few": 0,
+        "p50_ms": 0.84,
+        "p95_ms": 0.85
+      },
+      "planner's choice": {
+        "plan": "Bitmap Index Scan (tenant index)",
+        "recall_vs_exact": 1.0,
+        "queries_returning_too_few": 0,
+        "p50_ms": 0.81,
+        "p95_ms": 0.84
+      },
+      "planner's choice, cached generic plan": {
+        "plan": "Bitmap Index Scan (tenant index)",
+        "recall_vs_exact": 1.0,
+        "queries_returning_too_few": 0,
+        "p50_ms": 0.8,
+        "p95_ms": 0.82
+      },
+      "vector index, one pass, ef_search 40 (pgvector's defaults before 1.0)": {
+        "plan": "Index Scan (hnsw index)",
+        "recall_vs_exact": 0.0069,
+        "queries_returning_too_few": 376,
+        "p50_ms": 0.45,
+        "p95_ms": 0.7
+      },
+      "vector index, one pass, ef_search 800": {
+        "plan": "Index Scan (hnsw index)",
+        "recall_vs_exact": 0.1342,
+        "queries_returning_too_few": 376,
+        "p50_ms": 2.9,
+        "p95_ms": 3.95
+      },
+      "vector index, iterative scan, ef_search 40": {
+        "plan": "Index Scan (hnsw index)",
+        "recall_vs_exact": 0.953,
+        "queries_returning_too_few": 0,
+        "p50_ms": 14.64,
+        "p95_ms": 17.98
+      },
+      "vector index, iterative scan, ef_search 800 (search, large tenant)": {
+        "plan": "Index Scan (hnsw index)",
+        "recall_vs_exact": 0.9612,
+        "queries_returning_too_few": 0,
+        "p50_ms": 13.42,
+        "p95_ms": 16.9
+      }
+    }
+  },
+  "query_reading": {
+    "queries": 70,
+    "correct": 70,
+    "wrong": []
+  }
+}

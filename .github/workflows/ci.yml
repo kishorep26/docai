@@ -13,7 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:19-alpine
+        # PostgreSQL with the pgvector extension (the search index needs it)
+        image: pgvector/pgvector:pg19
         env:
           POSTGRES_USER: docai
           POSTGRES_PASSWORD: docai
@@ -40,6 +41,10 @@ jobs:
         run: DOCAI_DATABASE_URL=$DOCAI_TEST_DATABASE_URL alembic upgrade head && DOCAI_DATABASE_URL=$DOCAI_TEST_DATABASE_URL alembic check
       - name: Offline eval (fake provider)
         run: python -m evals.run_eval --provider fake
+      - name: Search eval (no embedding model; the quality thresholds are in the tests)
+        run: >-
+          DOCAI_DATABASE_URL=$DOCAI_TEST_DATABASE_URL DOCAI_LOG_LEVEL=WARNING
+          python -m evals.search_eval --no-dense --docs 600 --noise-docs 0 --out /tmp/search.json
       - name: Dependency audit
         run: pip-audit --skip-editable
 
