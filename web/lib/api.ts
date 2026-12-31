@@ -95,6 +95,40 @@ export const deleteJob = (id: string) => request<void>(`/api/jobs/${id}`, { meth
 export const myJobIds = () => request<{ jobs: string[] }>("/api/session").then((r) => r.jobs);
 export const documentUrl = (id: string) => `/api/jobs/${id}/document`;
 
+export interface SearchHit {
+  job_id: string;
+  filename: string;
+  doc_type: DocType;
+  status: JobStatus;
+  /** The best matching passage; matched words are wrapped in **two asterisks**. */
+  snippet: string;
+  party: string | null;
+  doc_date: string | null;
+  amount: number | null;
+  currency: string | null;
+}
+
+export interface SearchResponse {
+  query: string;
+  /** How the API read the query: conditions it took out of the text and applied. */
+  interpreted: {
+    text: string;
+    doc_types: string[];
+    amount_min: number | null;
+    amount_max: number | null;
+    date_from: string | null;
+    date_to: string | null;
+    currency: string | null;
+    corrections: Record<string, string>;
+  };
+  mode: "lexical" | "semantic" | "hybrid" | "filter";
+  took_ms: number;
+  hits: SearchHit[];
+}
+
+export const searchDocuments = (q: string) =>
+  request<SearchResponse>(`/api/search?${new URLSearchParams({ q })}`);
+
 export const reviewQueue = () => request<{ items: Job[] }>("/api/review").then((r) => r.items);
 
 export function submitReview(

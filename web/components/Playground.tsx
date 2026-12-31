@@ -14,6 +14,7 @@ import {
 } from "@/lib/api";
 import { SAMPLES } from "@/lib/samples";
 import { JobView } from "./JobView";
+import { SearchPanel } from "./SearchPanel";
 import { StatusBadge } from "./StatusBadge";
 
 const FIRST_POLL_MS = 2000;
@@ -111,6 +112,15 @@ export function Playground() {
     }
   }
 
+  async function open(id: string) {
+    setError(null);
+    try {
+      setJob(await getJob(id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   async function remove(id: string) {
     try {
       await deleteJob(id);
@@ -187,6 +197,8 @@ export function Playground() {
       )}
 
       {job && <JobView job={job} />}
+
+      <SearchPanel onOpen={(id) => void open(id)} />
 
       <section>
         <h2 className="mb-2 text-sm font-semibold">Your recent documents (this browser only)</h2>
