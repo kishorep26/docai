@@ -1,4 +1,4 @@
-"""``docai`` command line: run the worker, manage API keys."""
+"""``docai`` command line: run the worker, manage API keys, rebuild the search index."""
 
 from __future__ import annotations
 
@@ -73,6 +73,7 @@ async def _run_worker() -> None:
     from docai.core.telemetry import configure_tracing
     from docai.db.session import make_engine, make_sessionmaker
     from docai.llm import build_provider
+    from docai.search.embeddings import build_embedder
     from docai.storage import build_storage
     from docai.worker.runner import Worker
 
@@ -82,9 +83,36 @@ async def _run_worker() -> None:
     engine = make_engine(settings.database_url)
     try:
         worker = Worker(
-            settings, make_sessionmaker(engine), build_storage(settings), build_provider(settings)
+            settings,
+            make_sessionmaker(engine),
+            build_storage(settings),
+            build_provider(settings),
+            build_embedder(settings),
         )
         await worker.run()
+    finally:
+        await engine.dispose()
+
+
+async def _reindex(stale_only: bool, limit: int | None) -> None:
+    from docai.core.logging import configure_logging
+    from docai.db.session import make_engine, make_sessionmaker
+    from docai.search.embeddings import build_embedder
+    from docai.search.index import reindex
+
+    settings = get_settings()
+    configure_logging(settings.log_level, settings.log_json)
+    engine = make_engine(settings.database_url)
+    try:
+        embedder = build_embedder(settings)
+        counts = await reindex(
+            make_sessionmaker(engine), embedder, stale_only=stale_only, limit=limit
+        )
+        print(f"embedding: {embedder.name if embedder else 'none (lexical search only)'}")
+        for outcome, n in sorted(counts.items()):
+            print(f"{outcome}: {n}")
+        if not counts:
+            print("nothing to do")
     finally:
         await engine.dispose()
 
@@ -97,11 +125,22 @@ def main(argv: list[str] | None = None) -> None:
     ck.add_argument("--rate-limit", type=int, default=None, help="requests per minute")
     ck.add_argument("--kind", choices=["standard", "demo"], default="standard")
     sub.add_parser("worker", help="run the background worker")
+    ri = sub.add_parser(
+        "reindex",
+        help="rebuild the search index from stored results (after changing the embedding "
+        "provider, or to repair it)",
+    )
+    ri.add_argument(
+        "--stale-only", action="store_true", help="only documents whose entries are out of date"
+    )
+    ri.add_argument("--limit", type=int, default=None, help="stop after this many documents")
     args = parser.parse_args(argv)
     if args.cmd == "create-key":
         asyncio.run(_create_key(args.name, args.rate_limit, args.kind))
     elif args.cmd == "worker":
         asyncio.run(_run_worker())
+    elif args.cmd == "reindex":
+        asyncio.run(_reindex(args.stale_only, args.limit))
 
 
 if __name__ == "__main__":

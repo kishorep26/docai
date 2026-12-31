@@ -15,7 +15,8 @@ x-docai-env: &docai-env
 
 services:
   db:
-    image: postgres:19-alpine
+    # PostgreSQL with the pgvector extension (the search index needs it)
+    image: pgvector/pgvector:pg19
     environment:
       POSTGRES_USER: docai
       POSTGRES_PASSWORD: docai

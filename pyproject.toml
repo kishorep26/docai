@@ -42,6 +42,12 @@ dev = [
   "pip-audit>=2.10.1",
 ]
 
+# Local sentence embeddings for semantic search (DOCAI_EMBEDDING_PROVIDER=fastembed). Not
+# installed by default: it brings onnxruntime and numpy, which the serverless build avoids.
+embeddings = [
+  "fastembed>=0.10.1",
+]
+
 [project.scripts]
 docai = "docai.cli:main"
 
@@ -78,5 +84,5 @@ plugins = ["pydantic.mypy"]
 files = ["src/docai"]
 
 [[tool.mypy.overrides]]
-module = ["boto3.*", "botocore.*", "moto.*", "fpdf.*", "vercel.*"]
+module = ["boto3.*", "botocore.*", "moto.*", "fpdf.*", "vercel.*", "fastembed.*"]
 ignore_missing_imports = true

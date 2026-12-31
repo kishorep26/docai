@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from docai.core.config import get_settings
 from docai.db.models import Base
+from docai.db.types import Vector
 
 config = context.config
 if config.config_file_name is not None:
@@ -30,6 +31,8 @@ def run_migrations_offline() -> None:
 
 
 def _do_run(connection: Connection) -> None:
+    # Teach reflection about pgvector's type so `alembic check` can compare the column.
+    connection.dialect.ischema_names["vector"] = Vector  # type: ignore[attr-defined]
     context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
     with context.begin_transaction():
         context.run_migrations()

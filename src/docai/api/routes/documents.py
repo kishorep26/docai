@@ -53,6 +53,7 @@ from docai.pipeline.preprocess import (
 )
 from docai.schemas.api import JobList, JobOut, ReviewIn
 from docai.schemas.documents import SCHEMAS, DocType
+from docai.search.index import index_job_quietly
 from docai.storage import ObjectNotFound
 from docai.webhooks import delivery
 from docai.webhooks.urls import UnsafeWebhookURL, check_url_syntax
@@ -235,6 +236,9 @@ async def submit_document(
             raise
         return _replay(existing, request_hash, response)
     await session.refresh(job)
+    if cached is not None:  # finished without passing through a worker
+        state = request.app.state
+        await index_job_quietly(state.sessionmaker, job.id, state.embedder)
     return JobOut.from_job(job)
 
 
@@ -429,6 +433,7 @@ def _decode_review_cursor(cursor: str) -> tuple[float, datetime, uuid.UUID]:
 async def submit_review(
     job_id: uuid.UUID,
     body: ReviewIn,
+    request: Request,
     api_key: StandardKeyDep,
     session: SessionDep,
     settings: SettingsDep,
@@ -493,4 +498,7 @@ async def submit_review(
     delivery.enqueue(session, job, "job.reviewed")
     await session.commit()
     await session.refresh(job, attribute_names=["updated_at", "reviews"])
+    # Search shows the corrected values, or stops showing a rejected document.
+    state = request.app.state
+    await index_job_quietly(state.sessionmaker, job.id, state.embedder)
     return JobOut.from_job(job)

@@ -25,6 +25,15 @@ curl -s -X POST $API/v1/review/$JOB_ID -H "Authorization: Bearer $KEY" \
   -H "Content-Type: application/json" \
   -d '{"decision": "approve", "reviewer": "ops@example.com"}'
 
+# Search processed documents. Type, amount, date and currency are read out of the query;
+# "interpreted" in the response shows how it was read. See the README for the parameters.
+curl -s -G $API/v1/search -H "Authorization: Bearer $KEY" \
+  --data-urlencode "q=invoices from Orbital Parts over \$500 in March 2026"
+curl -s -G $API/v1/search -H "Authorization: Bearer $KEY" --data-urlencode "q=inv 2144"
+# The same conditions as parameters, with the query text matched word for word
+curl -s -G $API/v1/search -H "Authorization: Bearer $KEY" --data-urlencode "q=Orbital Parts" \
+  -d interpret=false -d doc_type=invoice -d amount_min=500 -d date_from=2026-03-01 -d date_to=2026-03-31
+
 # Download the original file
 curl -s $API/v1/jobs/$JOB_ID/document -H "Authorization: Bearer $KEY" -o original.pdf
 

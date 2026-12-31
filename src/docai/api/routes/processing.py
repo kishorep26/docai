@@ -30,6 +30,7 @@ from docai.core.logging import get_logger
 from docai.core.retention import purge_expired
 from docai.db.models import Job, JobStatus
 from docai.schemas.api import JobOut
+from docai.search.index import reindex
 from docai.worker.queue import claim_job, requeue_stale
 from docai.worker.runner import process_job
 
@@ -50,7 +51,13 @@ async def _process_one(request: Request, job_id: uuid.UUID) -> bool:
     if job is None:
         return False
     await process_job(
-        job, state.sessionmaker, state.storage, state.provider, state.settings, worker_id
+        job,
+        state.sessionmaker,
+        state.storage,
+        state.provider,
+        state.settings,
+        worker_id,
+        state.embedder,
     )
     return True
 
@@ -124,5 +131,9 @@ async def cron_sweep(
             if time.monotonic() - started > SWEEP_BUDGET_S / 2:
                 break  # leave headroom: one more job could take ~2 min
             processed += int(await _process_one(request, job_id))
-    log.info("cron.sweep", purged=purged, reclaimed=reclaimed, processed=processed)
-    return {"purged": purged, "reclaimed": reclaimed, "processed": processed}
+    # Index writes that failed after their job was saved (there is no worker to retry them).
+    await session.rollback()
+    state = request.app.state
+    indexed = await reindex(state.sessionmaker, state.embedder, stale_only=True, limit=50)
+    log.info("cron.sweep", purged=purged, reclaimed=reclaimed, processed=processed, indexed=indexed)
+    return {"purged": purged, "reclaimed": reclaimed, "processed": processed, "indexed": indexed}

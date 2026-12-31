@@ -82,6 +82,29 @@ class Settings(BaseSettings):
     unknown_model_price_in: float = 10.0
     unknown_model_price_out: float = 50.0
 
+    # Search. Lexical search needs no provider. "hash" is a model-free embedding for tests;
+    # "fastembed" runs a small model locally (pip install "docai[embeddings]");
+    # "openai_compat" calls an OpenAI-style /embeddings endpoint. Vectors must have 384
+    # dimensions (db.models.EMBEDDING_DIM). Changing the provider needs `docai reindex`.
+    embedding_provider: Literal["none", "hash", "fastembed", "openai_compat"] = "none"
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_base_url: str = "https://api.openai.com/v1"
+    embedding_api_key: str | None = None
+    embedding_timeout_s: float = 30.0
+    search_max_limit: int = 50
+    # Candidates each retriever contributes before the lists are fused.
+    search_candidates: int = 100
+    # Up to this many index entries per API key, vector search compares the query with
+    # every one of them (exact); above it, it uses the HNSW index (approximate).
+    search_exact_scan_max_chunks: int = 10_000
+    # Semantic matches below this cosine similarity are dropped. At 0 only vectors pointing
+    # away from the query are; sentence embeddings of unrelated texts still score above 0.
+    # The right value depends on the embedding model; see the search eval in the README.
+    search_min_similarity: float = 0.0
+    # How often a worker looks for documents whose index entries are missing or out of
+    # date (an index write that failed after the job itself was saved). 0 turns it off.
+    search_repair_interval_s: float = 300.0
+
     # Pipeline
     review_threshold: float = Field(0.80, ge=0.0, le=1.0)
     max_upload_mb: int = 20

@@ -4,27 +4,38 @@ from __future__ import annotations
 
 import enum
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
     JSON,
     BigInteger,
+    Computed,
+    Date,
     DateTime,
     Enum,
     Float,
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
+from docai.db.types import Vector
+
 JSONType = JSON().with_variant(JSONB(), "postgresql")
+
+# Every embedding provider must produce vectors of this size: it is the width of the
+# ``search_chunks.embedding`` column and of its index. Changing it needs a migration and a
+# full re-index.
+EMBEDDING_DIM = 384
 
 
 class Base(DeclarativeBase):
@@ -193,3 +204,70 @@ class RateLimitCounter(Base):
     )
     window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
     count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+TSV_EXPRESSION = (
+    "setweight(to_tsvector('english'::regconfig, title), 'A') || "
+    "to_tsvector('english'::regconfig, text || ' ' || keywords)"
+)
+
+
+class SearchChunk(Base):
+    """One searchable passage of a processed document.
+
+    A document becomes one or more chunks (long statements are split), each carrying the
+    document's facets so that filters and ranking need no join. Rows are derived data: they
+    are rebuilt from ``jobs.result`` and removed with the job (``ON DELETE CASCADE``), so
+    retention and ``DELETE /v1/jobs/{id}`` cover the index without extra code.
+    """
+
+    __tablename__ = "search_chunks"
+    __table_args__ = (
+        Index("ix_search_chunks_tsv", "tsv", postgresql_using="gin"),
+        Index(
+            "ix_search_chunks_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+        # Trigram index: finds the names a misspelled query word is close to.
+        Index(
+            "ix_search_chunks_title_trgm",
+            "title",
+            postgresql_using="gin",
+            postgresql_ops={"title": "gin_trgm_ops"},
+        ),
+        Index("ix_search_chunks_tenant", "api_key_id", "doc_type"),
+        Index("ix_search_chunks_identifier", "api_key_id", "identifier"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=_uuid)
+    job_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), index=True)
+    api_key_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("api_keys.id", ondelete="CASCADE"))
+    visitor_id: Mapped[str | None] = mapped_column(String(64))
+    ordinal: Mapped[int] = mapped_column(Integer)
+
+    doc_type: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(16))
+    party: Mapped[str | None] = mapped_column(String(255))
+    identifier: Mapped[str | None] = mapped_column(String(64))
+    doc_date: Mapped[date | None] = mapped_column(Date)
+    amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
+    currency: Mapped[str | None] = mapped_column(String(3))
+
+    # ``text`` is what a result shows; ``keywords`` adds forms that only matter for matching
+    # (an invoice number without its punctuation, for example).
+    text: Mapped[str] = mapped_column(Text)
+    keywords: Mapped[str] = mapped_column(Text, default="", server_default="")
+    # The names the document is known by. They are indexed with weight A, the rest with the
+    # default weight D, so "Cedar Group" ranks the vendor above a "Cedar Street" address.
+    title: Mapped[str] = mapped_column(Text, default="", server_default="")
+    tsv: Mapped[Any] = mapped_column(TSVECTOR, Computed(TSV_EXPRESSION, persisted=True))
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
+    embedding_model: Mapped[str | None] = mapped_column(String(100))
+    # Hash of the job content the chunk was built from, and that job's ``updated_at`` at the
+    # time: the first decides whether a rebuild is needed, the second lets one indexed query
+    # find jobs whose chunks are out of date. See search.index.
+    content_hash: Mapped[str] = mapped_column(String(64))
+    source_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

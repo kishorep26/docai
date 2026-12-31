@@ -8,6 +8,7 @@ import os
 import random
 import signal
 import socket
+import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -25,6 +26,8 @@ from docai.llm.base import LLMError, LLMProvider, RateLimitedError, TransientLLM
 from docai.pipeline.preprocess import PreprocessError
 from docai.pipeline.service import PipelineOutput, run_pipeline
 from docai.schemas.documents import DocType
+from docai.search.embeddings import Embedder
+from docai.search.index import index_job_quietly, reindex
 from docai.storage import ObjectStorage
 from docai.webhooks import delivery
 from docai.worker.queue import claim_next, fenced_update, heartbeat, requeue_stale, retry_delay
@@ -39,6 +42,7 @@ async def process_job(
     provider: LLMProvider,
     settings: Settings,
     worker_id: str,
+    embedder: Embedder | None = None,
 ) -> None:
     """Run one claimed job to a terminal (or retry) state.
 
@@ -128,6 +132,8 @@ async def process_job(
             latency_ms=out.usage.latency_ms,
             cost_usd=out.usage.cost_usd,
         )
+        # After the job's own commit, and never able to fail it: see search.index.
+        await index_job_quietly(sessionmaker, job.id, embedder)
 
 
 async def _run(
@@ -282,11 +288,14 @@ class Worker:
         sessionmaker: async_sessionmaker[AsyncSession],
         storage: ObjectStorage,
         provider: LLMProvider,
+        embedder: Embedder | None = None,
     ) -> None:
         self.settings = settings
         self.sessionmaker = sessionmaker
         self.storage = storage
         self.provider = provider
+        self.embedder = embedder
+        self._next_index_repair = 0.0
         self.worker_id = f"{socket.gethostname()}:{os.getpid()}"
         self._stop = asyncio.Event()
 
@@ -306,7 +315,13 @@ class Worker:
             return False
         try:
             await process_job(
-                job, self.sessionmaker, self.storage, self.provider, self.settings, self.worker_id
+                job,
+                self.sessionmaker,
+                self.storage,
+                self.provider,
+                self.settings,
+                self.worker_id,
+                self.embedder,
             )
         finally:
             structlog.contextvars.clear_contextvars()
@@ -339,7 +354,17 @@ class Worker:
             max_attempts=self.settings.webhook_max_attempts,
             allow_private=self.settings.webhook_allow_private_hosts,
         )
+        await self._repair_index()
         return sent > 0
+
+    async def _repair_index(self) -> None:
+        every = self.settings.search_repair_interval_s
+        if every <= 0 or time.monotonic() < self._next_index_repair:
+            return
+        self._next_index_repair = time.monotonic() + every
+        counts = await reindex(self.sessionmaker, self.embedder, stale_only=True, limit=200)
+        if counts:
+            log.info("search.repaired", **counts)
 
     async def _job_loop(self) -> None:
         await self._guarded("jobs", self.run_once)

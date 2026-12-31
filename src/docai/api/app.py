@@ -12,7 +12,15 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from docai import __version__
-from docai.api.routes import documents, health, preprocess, processing, schemas, webhooks
+from docai.api.routes import (
+    documents,
+    health,
+    preprocess,
+    processing,
+    schemas,
+    search,
+    webhooks,
+)
 from docai.core.config import Settings, get_settings
 from docai.core.limits import BodySizeLimitMiddleware
 from docai.core.logging import configure_logging, get_logger
@@ -20,6 +28,7 @@ from docai.core.telemetry import configure_tracing, instrument_app
 from docai.db.session import make_engine, make_sessionmaker
 from docai.llm import build_provider
 from docai.llm.base import LLMProvider
+from docai.search.embeddings import Embedder, build_embedder
 from docai.storage import ObjectStorage, build_storage
 
 log = get_logger(__name__)
@@ -29,7 +38,8 @@ Upload invoices, receipts, ID cards, bank statements or generic forms (PDF or im
 validated, structured JSON back.
 
 **Flow:** `POST /v1/documents` returns a job (202) -> poll `GET /v1/jobs/{id}` or receive a
-signed webhook -> low-confidence results wait in `GET /v1/review` for a human.
+signed webhook -> low-confidence results wait in `GET /v1/review` for a human. Processed
+documents can be found again with `GET /v1/search`.
 
 **Auth:** `Authorization: Bearer <api key>` (or `X-API-Key`). Rate-limit state is returned in
 `X-RateLimit-*` headers. `POST /v1/documents` honours an `Idempotency-Key` header.
@@ -41,6 +51,7 @@ def create_app(
     *,
     storage: ObjectStorage | None = None,
     provider: LLMProvider | None = None,
+    embedder: Embedder | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, settings.log_json)
@@ -57,6 +68,8 @@ def create_app(
         # mode the API never calls the model, so the key can live on the worker alone.
         inline = settings.processing_mode == "inline"
         app.state.provider = provider or (build_provider(settings) if inline else None)
+        # Queries are embedded by the API in either mode; documents by whoever processes them.
+        app.state.embedder = embedder or build_embedder(settings)
         if settings.bootstrap_api_key or settings.demo_api_key:
             from docai.cli import ensure_key
 
@@ -131,5 +144,6 @@ def create_app(
     app.include_router(schemas.router)
     app.include_router(webhooks.router)
     app.include_router(processing.router)
+    app.include_router(search.router)
     instrument_app(app, settings.otel_enabled)
     return app

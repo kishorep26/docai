@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
-from typing import Any
+from datetime import UTC, date, datetime
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -104,3 +104,56 @@ class ReviewIn(BaseModel):
 class ApiError(BaseModel):
     error: str
     detail: Any = None
+
+
+class SearchInterpretation(BaseModel):
+    """How the query was read. Filters found in the query are applied, not just reported."""
+
+    text: str = Field(description="The words left to match after filters were taken out")
+    doc_types: list[str]
+    amount_min: float | None
+    amount_max: float | None
+    date_from: date | None
+    date_to: date | None
+    currency: str | None
+    corrections: dict[str, str] = Field(
+        default_factory=dict,
+        description="Query words replaced by the document name they were a misspelling of",
+    )
+
+
+class SearchHit(BaseModel):
+    job_id: uuid.UUID
+    document_id: uuid.UUID
+    filename: str
+    doc_type: str
+    status: str
+    score: float = Field(
+        description="Reciprocal rank fusion score. Only comparable within one response."
+    )
+    matched: dict[str, int] = Field(
+        description="The document's rank in each retriever that returned it "
+        "(lexical, semantic, identifier, filter)"
+    )
+    similarity: float | None = Field(
+        description="Cosine similarity to the query, when semantic search returned it"
+    )
+    snippet: str = Field(description="The best matching passage; matched words are in **bold**")
+    party: str | None = Field(description="Vendor, merchant, bank, issuer or form title")
+    doc_date: date | None
+    amount: float | None
+    currency: str | None
+
+
+class SearchOut(BaseModel):
+    query: str
+    interpreted: SearchInterpretation
+    mode: Literal["lexical", "semantic", "hybrid", "filter"] = Field(
+        description="What ran. 'filter' means the query had no words to rank by."
+    )
+    embedding: str | None = Field(description="Embedding model used, if any")
+    degraded: str | None = Field(
+        None, description="Set when semantic search was asked for but could not run"
+    )
+    took_ms: float
+    hits: list[SearchHit]
