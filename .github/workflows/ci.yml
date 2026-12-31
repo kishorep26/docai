@@ -46,7 +46,10 @@ jobs:
           DOCAI_DATABASE_URL=$DOCAI_TEST_DATABASE_URL DOCAI_LOG_LEVEL=WARNING
           python -m evals.search_eval --no-dense --docs 600 --noise-docs 0 --out /tmp/search.json
       - name: Dependency audit
-        run: pip-audit --skip-editable
+        # GHSA-rr9w-vmjp-9cg9 (Pillow, CVE-2026-137940) has no fixed release yet. It crashes
+        # ImageMath's integer divide and modulo; this code uses Image and ImageOps only and
+        # never ImageMath. Remove the exception when a fixed Pillow is out.
+        run: pip-audit --skip-editable --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   web:
     runs-on: ubuntu-latest
