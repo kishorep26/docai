@@ -4,7 +4,8 @@ Upload a document (PDF or image: invoices, receipts, ID cards, bank statements, 
 and get **validated, structured JSON** back. An LLM reads the document; deterministic code
 checks what it read (totals add up, dates are valid, ID checksums pass, required fields are
 present), scores confidence from observable signals, and routes anything doubtful to a human
-review queue. Results are delivered by polling or by signed webhooks.
+review queue. Results are delivered by polling or by signed webhooks, and processed
+documents can be searched in plain language ("invoices from Northwind over $500 in March").
 
 **Live demo:** <https://docai-web-eight.vercel.app> (free Vercel deployment, Groq as the LLM).
 Upload a document or pick a sample and see the extracted fields, the checks and the confidence.
@@ -14,6 +15,8 @@ Upload a document or pick a sample and see the extracted fields, the checks and 
 > (Vercel) mode. A Groq-backed demo is live on Vercel (link above). The Groq provider has run
 > live on part of the eval set (4 of 18 documents, see [Evals](#evals)); the Claude provider has
 > only been tested against a mocked HTTP transport, so there are no Claude numbers yet.
+> [Search](#search) is built, tested and measured on a generated corpus; the hosted demo does
+> not have it yet.
 
 This repository started as a 2021 Flask tool for resizing Aadhaar/PAN card photos. That code is
 archived in [`legacy/`](legacy/NOTE.md); its resize/compress features were ported into the new
@@ -42,6 +45,8 @@ flowchart LR
     review -->|approve / correct / reject| api
     worker -->|outbox rows| hooks[Signed webhooks<br/>HMAC-SHA256, retries]
     client -->|GET /v1/jobs/id| api
+    client -->|GET /v1/search| api
+    worker -->|index entries<br/>full text + vectors| pg
 ```
 
 | Concern | Implementation |
@@ -54,6 +59,7 @@ flowchart LR
 | Storage | `ObjectStorage` protocol with local-disk and S3-compatible (S3, MinIO, R2) backends |
 | LLM | `LLMProvider` protocol; `AnthropicProvider` (default model `claude-opus-5-5`) and a deterministic `FakeProvider` |
 | Validation | Pure-Python rules per doc type ([validators.py](src/docai/pipeline/validators.py)) |
+| Search | `GET /v1/search` over the extraction results, in the same Postgres: weighted full-text search, spelling correction against document names (trigram index), optional embeddings (pgvector), and filters read out of the query by rules. Index entries are written after each job and re-checked by a repair sweep ([Search](#search)) |
 | Webhooks | Transactional outbox, `DocAI-Signature: t=..,v1=..` HMAC, backoff from 30 s to 6 h with jitter (12 attempts, about a day), manual redelivery. SSRF guard: the host is resolved once, every address must be public (NAT64/6to4/IPv4-mapped included), and the request connects to that checked IP with Host/SNI set to the original name |
 | Observability | structlog JSON logs with request/job ids and trace ids; OpenTelemetry spans per pipeline stage and LLM call (OTLP export when enabled) |
 | Migrations | Alembic (async), checked against the models in CI with `alembic check` |
@@ -169,6 +175,7 @@ More request examples: [`examples/curl.md`](examples/curl.md).
 | `POST` | `/v1/jobs/{id}/process` | Serverless mode: claim and process the job inside this request |
 | `GET` | `/v1/review` | Jobs waiting for review, lowest confidence first (cursor pagination) |
 | `POST` | `/v1/review/{id}` | `approve`, `correct` (`corrected_data` must match the schema *and* pass the business rules) or `reject`; concurrent reviews are serialised |
+| `GET` | `/v1/search` | Find processed documents by their words, by meaning (optional) and by type, amount, date or currency read from the query ([Search](#search)) |
 | `GET` | `/v1/jobs/{id}/webhooks` | Webhook delivery attempts for a job |
 | `POST` | `/v1/webhooks/{id}/redeliver` | Send a delivery again |
 | `POST` | `/v1/preprocess/resize` / `compress` / `normalize` | Stateless image tools |
@@ -177,7 +184,231 @@ More request examples: [`examples/curl.md`](examples/curl.md).
 
 Webhook events: `job.completed`, `job.needs_review`, `job.failed`, `job.reviewed`.
 
+## Search
+
+`GET /v1/search` finds processed documents by what was extracted from them. It searches the
+validated extraction results, not raw OCR text, so a query can mix words with conditions on
+typed fields, and a reviewer's correction changes what is found.
+
+```bash
+curl -s -G $API/v1/search -H "Authorization: Bearer $KEY" \
+  --data-urlencode "q=invoices from Orbtial Parts over \$500 in March 2026"
+```
+
+```json
+{
+  "query": "invoices from Orbtial Parts over $500 in March 2026",
+  "interpreted": {
+    "text": "Orbtial Parts",
+    "doc_types": ["invoice"],
+    "amount_min": 500.01,
+    "amount_max": null,
+    "date_from": "2026-03-01",
+    "date_to": "2026-03-31",
+    "currency": null,
+    "corrections": {"orbtial": "orbital"}
+  },
+  "mode": "lexical",
+  "embedding": null,
+  "degraded": null,
+  "took_ms": 13.3,
+  "hits": [
+    {
+      "job_id": "733dee6e-49c5-4881-8529-3f05719879c6",
+      "document_id": "e96b992c-2cea-423a-b4d3-98316535fcee",
+      "filename": "invoice_01.pdf",
+      "doc_type": "invoice",
+      "status": "completed",
+      "score": 0.016393,
+      "matched": {"lexical": 1},
+      "similarity": null,
+      "snippet": "Invoice. Invoice number: INV-2144. Vendor: **Orbital** **Parts** Co. Billed to: Harbor Freight Hub. Invoice date",
+      "party": "Orbital Parts Co",
+      "doc_date": "2026-03-28",
+      "amount": 591.96,
+      "currency": "USD"
+    }
+  ]
+}
+```
+
+That is a real response (five of the sample documents processed by the offline provider, no
+embedding provider configured). The query was read as: type `invoice`, amount above 500,
+dated in March 2026, words "Orbital Parts", with the misspelled name corrected from the
+caller's own vendor names. `interpret=false` matches every word literally, and the explicit
+parameters (`doc_type`, `amount_min`, `amount_max`, `date_from`, `date_to`, `currency`)
+override what was read. `mode` is `auto` (hybrid when an embedding provider is configured,
+otherwise word search), `lexical`, `semantic` or `hybrid`; `limit` is at most 50.
+
+The playground has a search box over the documents you processed in it:
+
+![Search box in the playground: a misspelled vendor, a month and a document type, one result](docs/search-panel.png)
+
+### How it works
+
+Everything is in the same Postgres as the jobs, so there is no second system to keep in step.
+
+- **Index.** When a job finishes, its fields are written as short passages into
+  `search_chunks` ([text.py](src/docai/search/text.py)): one for the document's header facts,
+  more for long lists of line items or transactions. Each row carries typed columns (type,
+  party, identifier, date, amount, currency), a full-text vector in which the document's names
+  (vendor, merchant, bank, person, form title) weigh ten times the body, and optionally a
+  384-dimension embedding (pgvector).
+- **Kept in step with the jobs.** Indexing runs after the job's result is committed. It is
+  fenced by a hash of the content under a lock on the job row, so two workers, a reviewer's
+  correction or a retry cannot leave an older version in the index. Embeddings are computed
+  outside any transaction and reused when a review changes the status but not the text. If the
+  embedding provider is down, the passages are stored without vectors and stay findable by
+  their words. A repair pass finds entries that are missing, stale or embedded by a different
+  model with one query: the worker runs it every five minutes, the serverless deployment in
+  its daily cron, and `docai reindex` on demand ([index.py](src/docai/search/index.py)).
+- **Query reading.** Rules, not a model, take the document type, amounts ("over $500",
+  "between 100 and 200 EUR"), dates ("in March 2026", "last month", "from 2026-01-01 to
+  2026-03-31") and currency out of the query and apply them as filters inside every retriever
+  ([query.py](src/docai/search/query.py)).
+- **Three retrievers** ([retrieve.py](src/docai/search/retrieve.py)): full-text search in
+  which any word may match and each word counts by how rare it is among the caller's own
+  documents (the weighting BM25 uses; Postgres's `ts_rank` has none); an exact match on
+  identifiers that ignores case and punctuation (`INV-2041` and `inv2041` are the same
+  invoice, and the number alone matches as a word); and, when configured, nearest neighbours
+  of the query's embedding.
+- **Spelling.** A query word that occurs in none of the caller's documents is compared with
+  the names in them (trigram index, then edit distance) and replaced when one is a letter or
+  two away.
+- **Ranking.** The lists are merged by reciprocal rank fusion, with one rule on top:
+  documents that contain every query word come first. The reason is finding 4 below.
+- **Tenancy and privacy.** Every retriever filters by API key, and for the shared demo key by
+  visitor, inside the query itself. Word statistics and spelling corrections come only from
+  the caller's own documents. ID numbers, dates of birth and addresses on ID cards are never
+  copied into the index or sent to an embedding provider.
+
+Embedding providers (`DOCAI_EMBEDDING_PROVIDER`): `none` (word search only, the default),
+`fastembed` (a local ONNX model, `BAAI/bge-small-en-v1.5`, installed with
+`pip install "docai[embeddings]"`), `openai_compat` (any `/embeddings` endpoint that can
+return 384 dimensions) and `hash` (character n-grams, no model, for tests).
+
+### Measured
+
+[`evals/search_eval.py`](evals/search_eval.py) generates a corpus, loads it through the same
+indexing code the worker uses, and scores each retriever on queries whose answers are known
+from the generator, so no judging model is involved and a run costs nothing. The corpus
+([search_corpus.py](evals/search_corpus.py)) has 3,000 documents under the evaluated API key
+(3,354 index entries) next to 15,300 documents under six other keys (20,414 entries in all),
+and 376 queries of seven kinds:
+
+| kind | queries | example | what answers it |
+|---|---:|---|---|
+| known item | 60 | `invoice QH-26-4080` | that one invoice |
+| entity | 50 | `Norcross Works invoices` | every invoice from that vendor |
+| structured | 70 | `Oakhurst Industries invoices in December 2025` | the ones meeting the condition |
+| item | 50 | `Ergonomic chair from Orbital Partners` | that vendor's invoices listing the product |
+| question | 50 | `how much did we pay Zephyr Industries for the ethernet switch` | the same, asked as a sentence |
+| typo | 40 | `Dunmroe Brothers invoices` | every invoice from Dunmore Brothers |
+| concept | 56 | `furnishings for the workplace` | the category's invoices; none contains a query word |
+
+The score is nDCG@10 per kind, and "mean" is the mean over the seven kinds. Latency is per
+search call, one at a time, from Python on the same laptop as the database.
+
+| system | known item | entity | structured | item | question | typo | concept | mean | p50 ms | p95 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Postgres default: every word must match, `ts_rank` | 0.98 | 1.00 | 0.45 | 1.00 | 0.00 | 0.00 | 0.00 | **0.49** | 0.4 | 0.9 |
+| Word search: any word, weighted by rarity and by names | 1.00 | 1.00 | 0.62 | 1.00 | 1.00 | 0.13 | 0.00 | **0.68** | 8.8 | 20.6 |
+| + spelling correction | 1.00 | 1.00 | 0.62 | 1.00 | 1.00 | 0.94 | 0.00 | **0.80** | 9.0 | 21.6 |
+| + query reading (`GET /v1/search`, no embedding provider) | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0.95 | 0.00 | **0.85** | 4.3 | 13.4 |
+| Hash vectors alone (no model) | 0.51 | 0.69 | 0.37 | 0.96 | 0.93 | 0.26 | 0.02 | **0.53** | 8.6 | 8.8 |
+| Dense vectors alone (bge-small) | 0.00 | 0.88 | 0.37 | 0.76 | 0.79 | 0.43 | 0.37 | **0.52** | 13.5 | 14.3 |
+| Hybrid with hash vectors | 1.00 | 0.98 | 1.00 | 1.00 | 1.00 | 0.91 | 0.01 | **0.84** | 10.2 | 20.5 |
+| Hybrid, plain rank fusion | 0.91 | 0.97 | 0.99 | 0.92 | 0.96 | 0.96 | 0.26 | **0.85** | 15.0 | 25.9 |
+| Hybrid without query reading | 1.00 | 1.00 | 0.64 | 1.00 | 1.00 | 0.95 | 0.25 | **0.83** | 21.2 | 34.6 |
+| **Hybrid (`GET /v1/search` with an embedding provider)** | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 0.99 | 0.26 | **0.89** | 14.8 | 27.8 |
+
+Run of 2026-12-31 on PostgreSQL 18.7 with pgvector 1.0.0 (Apple M2, 8 GB). Every number in
+this section is in [evals/results/search.json](evals/results/search.json). Document ids are
+random, so ties break differently from run to run and scores move by a few thousandths; the
+vector index is also built differently each time, which moves its numbers by more.
+
+### What the eval found
+
+1. **Postgres's standard recipe answers half of these queries.** `plainto_tsquery` requires
+   every word, so a full-sentence question or one misspelled word returns nothing: it
+   returned any result for 51% of the queries. Matching any word and weighting
+   words by rarity answers 92%, all but the queries whose words occur nowhere.
+2. **Two small rule-based parts carry most of the gain.** Spelling correction takes typo
+   queries from 0.13 to 0.94. Reading filters out of the query takes
+   structured queries from 0.62 to 1.00 and halves the latency
+   (9.0 to 4.3 ms at the median), because the filters shrink what has to
+   be ranked. All 70 structured queries were read into the intended filters.
+3. **Embeddings alone cannot find an invoice by its number.** Dense vectors score
+   0.00 on known-item queries and 0.52 overall. They are the only
+   retriever that answers concept queries (0.37).
+4. **Textbook rank fusion gives back most of what embeddings add.** It scores
+   0.854 against 0.850 for words alone: concept queries go up to
+   0.26, but known-item queries fall from 1.00 to 0.91 and item
+   queries to 0.92. Rank fusion only sees positions, and nearest-neighbour search
+   returns 100 neighbours for any query, so a document with one common word that is also
+   somewhere among those 100 outranks the single document containing the invoice number.
+   This is how my first hybrid version behaved. The fix is one rule: documents containing
+   every query word that occurs in the caller's documents come first. That scores
+   0.892 with the exact lookups back at 1.00, and a test in CI checks on a
+   600-document corpus that the rule keeps them there and never does worse than plain fusion.
+5. **pgvector's index breaks quietly under a tenant filter.** An HNSW index returns its
+   nearest rows first and the tenant filter is applied to them afterwards. With one pass
+   over the index and the default candidate list (pgvector's defaults until 1.0), asking
+   for 100 neighbours for a tenant holding 16% of the index came back short on all 376
+   queries, with 7% of the true nearest; for a tenant holding 1.7% it
+   found 0.7%. Iterative scans (added in pgvector 0.8 and the default
+   since 1.0, released in December 2026) fix the short pages but not the cost: for the
+   small tenant they take 13 ms for 96% of the true
+   nearest, where comparing the query with all 342 of its rows takes 0.8 ms
+   and is exact. So search counts the caller's entries
+   first. Up to 10,000 it scans them exactly (6.2 ms for 3,354 rows). Above
+   that it lets the planner use the index, with iterative scans and a wider candidate list
+   (`ef_search` 800). Forced onto that path, the 16% tenant gets 83% of the
+   true nearest in 3.4 ms and an end-to-end score of 0.888 against
+   0.892: the approximation costs concept queries (0.24 against
+   0.26), the one kind that depends on the neighbours, and nothing else.
+6. **A generic query plan makes the same search 4 to 5 times slower.** After a few
+   executions Postgres may switch a prepared statement to a generic plan, made without
+   knowing the tenant. For the nearest-neighbour query that plan took 34.8 ms
+   against 7.5 ms. In this run Postgres's default setting kept the fast plan, but
+   that is the planner's estimate to make each time, so search sets
+   `plan_cache_mode = force_custom_plan` for that statement.
+7. **The model-free vector option is not worth deploying.** Hybrid search with hashed
+   character n-grams scores 0.843, no better than word search alone
+   (0.850). The `hash` provider stays for tests.
+8. **Hybrid search always fills the page.** Its precision@10 is 0.54 against
+   0.72 for word search, because nearest neighbours exist for any query. Dropping
+   neighbours under a cosine similarity of 0.65 raises precision to 0.61 and lowers the
+   mean score to 0.87; the floor is off by default (`DOCAI_SEARCH_MIN_SIMILARITY`).
+
+### Limits
+
+- The corpus is generated from templates: English, clean ground-truth extraction results, no
+  OCR errors. The table compares retrievers under equal conditions; it does not predict
+  accuracy on real documents.
+- The queries come from templates too, and I wrote both the templates and the rules that
+  read them, so 70 of 70 on query reading is expected, not a discovery. Typos are one dropped
+  letter or one swapped pair in a vendor's name, never its first letter, which the corrector
+  requires to match.
+- Concept queries are built so that no query word occurs in a relevant document. That is why
+  word search scores 0.00 there, and 0.26 is the weakest number of the full
+  system: dense vectors alone reach 0.37, and fusing them with weak matches on
+  common words costs the difference.
+- One embedding model was tried (bge-small, 384 dimensions) and no reranker. Spelling
+  correction covers names (vendors, merchants, banks, people, form titles), not line items.
+- No tenant with more than 10,000 index entries was loaded. The index path was measured by
+  forcing it on the 3,354-entry tenant; left to itself the planner chose the exact scan
+  there.
+- Latency is one query at a time on a laptop with the database on the same machine. Indexing
+  ran at 30 documents per second with the local model on CPU and 126
+  without one.
+- The `openai_compat` embedding provider has only run against a mocked HTTP transport.
+- The hosted demo does not have search yet. It needs the `0005` migration on its database
+  and a deploy, and it will run word search only (no embedding provider on the free tier).
+
 ## Evals
+
+This section is about extraction; the retrieval eval is under [Search](#search).
 
 `evals/` holds 18 **synthetic, fictional** labelled documents (invoices, receipts, bank
 statements, SPECIMEN ID cards, forms) rendered to PDF (with a text layer) and PNG (pixels
@@ -259,14 +490,19 @@ and template-based; real accuracy claims would need a larger, messier, real-worl
 ruff check . && ruff format --check .         # lint
 mypy                                          # strict typing on src/docai
 DOCAI_TEST_DATABASE_URL=postgresql+asyncpg://localhost/docai_test pytest -q
+python -m evals.search_eval --no-dense --docs 600 --noise-docs 0   # search eval, no model
 cd web && npm run lint && npm run typecheck && npm run build
 ```
 
-Integration tests need a Postgres database (they run Alembic migrations, then truncate tables
-between tests); without `DOCAI_TEST_DATABASE_URL` they are skipped and only unit tests run.
+Integration tests need a Postgres database with the pgvector extension installed (the
+`pgvector/pgvector` image that `docker compose` uses has it). They run the Alembic
+migrations, then truncate tables between tests; without `DOCAI_TEST_DATABASE_URL` they are
+skipped and only unit tests run. One of them is a floor under search quality: it loads a
+600-document corpus and fails if ranking gets worse
+([test_search_quality.py](tests/integration/test_search_quality.py)).
 CI (`.github/workflows/ci.yml`) runs all of the above on every push against a Postgres
-service container, plus `alembic check`, the offline eval, `pip-audit`, `npm audit` and the
-Docker builds.
+service container, plus `alembic check`, the offline eval, the search eval without the
+embedding model, `pip-audit`, `npm audit` and the Docker builds.
 
 Upload limits: the API rejects bodies over `DOCAI_MAX_UPLOAD_MB` while streaming (before the
 multipart body is buffered or auth runs), caps PDFs at `DOCAI_MAX_PDF_PAGES`, rejects images
@@ -286,11 +522,12 @@ src/docai/
   llm/          provider protocol, Anthropic provider, fake provider, prompts
   pipeline/     preprocess, validators, confidence, pipeline orchestration
   schemas/      per-document-type extraction schemas, API models
+  search/       index passages, query reading, embeddings, indexing, retrieval and fusion
   storage/      local + S3 object storage
   webhooks/     signing, URL safety, outbox delivery
   worker/       Postgres queue and worker loop
 migrations/     Alembic
-evals/          synthetic dataset generator, scoring, eval runner
+evals/          synthetic dataset generator, scoring, eval runner; search corpus and eval
 examples/       Python client, curl examples
 web/            Next.js playground
 legacy/         archived Flask app

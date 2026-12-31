@@ -107,6 +107,7 @@ Environment variables (Production; add Preview too if you deploy previews):
 | `DOCAI_JOB_LOCK_TIMEOUT_S` | `90` | |
 | `DOCAI_JOB_HEARTBEAT_S` | `20` | |
 | `DOCAI_CORS_ORIGINS` | `[]` | the browser never calls the API directly |
+| `DOCAI_EMBEDDING_PROVIDER` | unset (`none`) | search then matches words only; see below |
 
 ```bash
 vercel env add DOCAI_ENV production            # repeat for each variable above
@@ -119,6 +120,16 @@ DOCAI_DATABASE_URL="$(grep '^DATABASE_URL_UNPOOLED=' .env.vercel | cut -d= -f2- 
 
 vercel deploy --prod
 ```
+
+The search migration creates the `vector` and `pg_trgm` extensions. Neon offers both and
+lets the database owner create them, so `alembic upgrade head` needs nothing extra. Search
+on Vercel matches words (with spelling correction and filters read from the query): the
+local embedding model is not installed there because it would add onnxruntime to the
+function bundle. To add search by meaning, set `DOCAI_EMBEDDING_PROVIDER=openai_compat` with
+`DOCAI_EMBEDDING_BASE_URL`, `DOCAI_EMBEDDING_API_KEY` and a `DOCAI_EMBEDDING_MODEL` that can
+return 384 dimensions, then run `docai reindex` once with the same settings. Each search then
+makes one embedding call, so keep a rate limit on the demo key. This path is covered by tests
+against a mocked endpoint and has not been run against a live provider.
 
 The function is `index.py` (FastAPI `app`), configured in `vercel.json` with
 `maxDuration: 300`, the excluded files, and the daily cron. `.vercelignore` keeps local
@@ -177,6 +188,16 @@ One image (root `Dockerfile`) runs both processes:
 Leave `DOCAI_PROCESSING_MODE=worker` (default). The API then never builds an LLM client, so
 the LLM key only needs to be set on the worker. Use S3-compatible storage
 (`DOCAI_STORAGE_BACKEND=s3`); local-disk storage only works when API and worker share a disk.
+
+The database needs the `vector` extension available (the `pgvector/pgvector` image used by
+`docker-compose.yml`, or any managed Postgres that offers pgvector 0.8 or newer); the
+migration creates it. For search by meaning, install the image with the `embeddings` extra
+(`pip install ".[embeddings]"`) and set `DOCAI_EMBEDDING_PROVIDER=fastembed` on **both** the
+API (it embeds queries) and the worker (it embeds documents). The model, about 70 MB, is
+downloaded on first use; bake it into the image or mount a cache (`FASTEMBED_CACHE_PATH`) so
+a restart does not download it again. After changing the provider or model, run
+`docai reindex`; until it finishes, documents indexed under the old one are found by their
+words only.
 
 ```toml
 # fly.toml (sketch)
