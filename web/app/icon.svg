@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <title>DocAI</title>
+  <desc>A page with one field lifted out of it.</desc>
+  <style>.i{fill:#12231B}@media (prefers-color-scheme:dark){.i{fill:#DCE6DD}}</style>
+  <path class="i" d="M1 1h6v3h3v11h-9zM4 7v2h4v-2zM3 11v1h5v-1z"/>
+  <path class="i" d="M11 7h4v2h-4z"/>
+</svg>

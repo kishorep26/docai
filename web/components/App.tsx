@@ -11,7 +11,7 @@ export function App({ operator, retentionHours }: { operator: boolean; retention
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-6">
       <header className="space-y-1">
-        <h1 className="text-xl font-semibold">DocAI Playground</h1>
+        <h1 className="text-xl font-semibold">Playground</h1>
         <p className="text-sm text-slate-500">
           Upload a document and get validated, structured JSON back, side by side with the
           source.
