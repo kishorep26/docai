@@ -45,6 +45,10 @@ export function ResultPanel({ job }: { job: Job }) {
 
       {r && (
         <>
+          <p className="text-slate-500">
+            Confidence is a calculated score: a weighted average of the parts below. It is not a
+            measured accuracy.
+          </p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {Object.entries(r.confidence.components).map(([k, v]) => (
               <div key={k} className="rounded border border-slate-200 p-2 dark:border-slate-700">

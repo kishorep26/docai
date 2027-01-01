@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ApiError,
   DOC_TYPES,
   TERMINAL,
   deleteJob,
+  errorText,
   getJob,
   myJobIds,
   processJob,
@@ -30,15 +32,25 @@ export function Playground() {
   const [error, setError] = useState<string | null>(null);
   const [job, setJob] = useState<Job | null>(null);
   const [recent, setRecent] = useState<Job[]>([]);
+  const [recentState, setRecentState] = useState<"loading" | "ready" | "failed">("loading");
   const processing = useRef<{ id: string; at: number; inFlight: boolean } | null>(null);
 
   const refresh = useCallback(async () => {
     try {
       const ids = (await myJobIds()).slice(-8).reverse();
-      const jobs = await Promise.all(ids.map((id) => getJob(id).catch(() => null)));
+      const jobs = await Promise.all(
+        ids.map((id) =>
+          getJob(id).catch((e: unknown) => {
+            // Documents are deleted after a few hours, so a missing one is expected.
+            if (e instanceof ApiError && e.status === 404) return null;
+            throw e;
+          }),
+        ),
+      );
       setRecent(jobs.filter((j): j is Job => j !== null));
-    } catch (e) {
-      setError(String(e));
+      setRecentState("ready");
+    } catch {
+      setRecentState("failed");
     }
   }, []);
 
@@ -60,7 +72,7 @@ export function Playground() {
     processing.current = { id, at: Date.now(), inFlight: true };
     processJob(id)
       .then((j) => setJob((cur) => (cur && cur.id === j.id ? j : cur)))
-      .catch((e: unknown) => setError(String(e)))
+      .catch((e: unknown) => setError(errorText(e)))
       .finally(() => {
         if (processing.current?.id === id) processing.current.inFlight = false;
       });
@@ -85,7 +97,7 @@ export function Playground() {
         }
         kickProcessing(jobId, j.next_attempt_at);
       } catch (e) {
-        setError(String(e));
+        setError(errorText(e));
       }
       delay = Math.min(Math.round(delay * 1.4), MAX_POLL_MS);
       timer = setTimeout(tick, delay);
@@ -106,7 +118,7 @@ export function Playground() {
       if (!TERMINAL.includes(created.status)) kickProcessing(created.id, created.next_attempt_at);
       void refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -117,17 +129,19 @@ export function Playground() {
     try {
       setJob(await getJob(id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e));
     }
   }
 
-  async function remove(id: string) {
+  async function remove(id: string, filename: string) {
+    if (!window.confirm(`Delete ${filename} and its result? This cannot be undone.`)) return;
+    setError(null);
     try {
       await deleteJob(id);
       if (job?.id === id) setJob(null);
       void refresh();
     } catch (e) {
-      setError(String(e));
+      setError(errorText(e));
     }
   }
 
@@ -203,7 +217,18 @@ export function Playground() {
       <section>
         <h2 className="mb-2 text-sm font-semibold">Your recent documents (this browser only)</h2>
         <ul className="divide-y divide-slate-200 rounded border border-slate-200 text-sm dark:divide-slate-700 dark:border-slate-700">
-          {recent.length === 0 && <li className="p-3 text-slate-500">Nothing yet.</li>}
+          {recentState === "loading" && <li className="p-3 text-slate-500">Loading...</li>}
+          {recentState === "ready" && recent.length === 0 && (
+            <li className="p-3 text-slate-500">Nothing yet.</li>
+          )}
+          {recentState === "failed" && (
+            <li className="flex items-center gap-3 p-3 text-rose-600">
+              The list could not be loaded.
+              <button type="button" onClick={() => void refresh()} className="underline">
+                Try again
+              </button>
+            </li>
+          )}
           {recent.map((j) => (
             <li key={j.id} className="flex items-center gap-3 p-3">
               <button
@@ -217,7 +242,8 @@ export function Playground() {
               </button>
               <button
                 type="button"
-                onClick={() => remove(j.id)}
+                onClick={() => void remove(j.id, j.document.filename)}
+                aria-label={`Delete ${j.document.filename}`}
                 className="shrink-0 text-xs text-rose-600 hover:underline"
               >
                 Delete

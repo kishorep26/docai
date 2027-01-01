@@ -62,11 +62,19 @@ export class ApiError extends Error {
   }
 }
 
+/** What to tell the visitor. fetch() reports a lost connection as a TypeError. */
+export function errorText(e: unknown): string {
+  if (e instanceof ApiError) return e.message;
+  if (e instanceof TypeError)
+    return "The server could not be reached. Check your connection and try again.";
+  return "Something went wrong. Try again in a minute.";
+}
+
 /** Same-origin calls to this app's route handlers; the API key never reaches the browser. */
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(path, { ...init, cache: "no-store" });
   if (!res.ok) {
-    let detail = res.statusText;
+    let detail = `The server had a problem (status ${res.status}). Try again in a minute.`;
     try {
       const body: unknown = await res.json();
       if (body && typeof body === "object" && "detail" in body) {

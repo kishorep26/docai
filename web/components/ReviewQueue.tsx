@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { reviewQueue, submitReview, type Job } from "@/lib/api";
+import { errorText, reviewQueue, submitReview, type Job } from "@/lib/api";
 import { JobView } from "./JobView";
 
 /** Operator-only view (enabled when the server has DOCAI_OPERATOR_API_KEY). */
@@ -9,12 +9,12 @@ export function ReviewQueue() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [selected, setSelected] = useState<Job | null>(null);
   const [draft, setDraft] = useState("");
-  const [reviewer, setReviewer] = useState("reviewer@example.com");
+  const [reviewer, setReviewer] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    reviewQueue().then(setJobs, (e: unknown) => setError(String(e)));
+    reviewQueue().then(setJobs, (e: unknown) => setError(errorText(e)));
   }, []);
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export function ReviewQueue() {
       setSelected(null);
       load();
     } catch (e) {
-      setError(e instanceof SyntaxError ? `Invalid JSON: ${e.message}` : String(e));
+      setError(e instanceof SyntaxError ? `Invalid JSON: ${e.message}` : errorText(e));
     }
   }
 
@@ -90,6 +90,8 @@ export function ReviewQueue() {
               Reviewer
               <input
                 value={reviewer}
+                required
+                placeholder="Your name or email"
                 onChange={(e) => setReviewer(e.target.value)}
                 className="rounded border border-slate-300 bg-transparent px-2 py-1 dark:border-slate-600"
               />
@@ -98,21 +100,24 @@ export function ReviewQueue() {
               <button
                 type="button"
                 onClick={() => decide("approve")}
-                className="rounded bg-emerald-600 px-3 py-1.5 text-sm text-white"
+                disabled={!reviewer.trim()}
+                className="disabled:opacity-50 rounded bg-emerald-600 px-3 py-1.5 text-sm text-white"
               >
                 Approve as is
               </button>
               <button
                 type="button"
                 onClick={() => decide("correct")}
-                className="rounded bg-indigo-600 px-3 py-1.5 text-sm text-white"
+                disabled={!reviewer.trim()}
+                className="disabled:opacity-50 rounded bg-indigo-600 px-3 py-1.5 text-sm text-white"
               >
                 Save correction
               </button>
               <button
                 type="button"
                 onClick={() => decide("reject")}
-                className="rounded bg-rose-600 px-3 py-1.5 text-sm text-white"
+                disabled={!reviewer.trim()}
+                className="disabled:opacity-50 rounded bg-rose-600 px-3 py-1.5 text-sm text-white"
               >
                 Reject
               </button>

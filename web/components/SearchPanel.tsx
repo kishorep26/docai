@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { searchDocuments, type SearchResponse } from "@/lib/api";
+import { errorText, searchDocuments, type SearchResponse } from "@/lib/api";
 import { StatusBadge } from "./StatusBadge";
 
 const EXAMPLES = ["invoices over $500", "inv 2144", "USB-C dock", "statements from Summit Savings"];
@@ -78,7 +78,7 @@ export function SearchPanel({ onOpen }: { onOpen: (jobId: string) => void }) {
       setResult(await searchDocuments(text));
     } catch (e) {
       setResult(null);
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e));
     } finally {
       setBusy(false);
     }

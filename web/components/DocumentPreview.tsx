@@ -16,7 +16,7 @@ export function DocumentPreview({ job }: { job: Job }) {
     // eslint-disable-next-line @next/next/no-img-element -- private, per-visitor image
     <img
       src={src}
-      alt={job.document.filename}
+      alt={`Uploaded document: ${job.document.filename}`}
       className="max-h-[70vh] w-full rounded border border-slate-200 object-contain dark:border-slate-700"
     />
   );
